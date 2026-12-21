@@ -1,72 +1,36 @@
-// Shop aur bot ki saari settings yahan se manage kar sakte ho.
-// Baad mein apni details yeh se change kar lena.
-
 module.exports = {
-  // Bot ka naam
-  BOT_NAME: "AI Creator Assistant",
+  // Telegram channel (bot admin + Post messages right ON)
+  CHANNEL: process.env.TELEGRAM_CHANNEL_ID || "@AI_Daily_Updates",
 
-  // Instagram account (yahan se easily change kar sakte ho)
-  INSTAGRAM: {
-    username: "r_565222",
-  },
+  // Daily digest time — IST (GitHub Actions cron UTC mein set hota hai)
+  POST_HOUR_IST: "8:30 AM",
+  CRON_UTC: "2 3 * * *", // 8:30 AM IST = 3:02 UTC (off-minute avoids delays)
 
-  // Creator/Brand ki details
-  SHOP: {
-    name: "r_565222",
-    tagline: "AI Creator | Daily AI & Tech Updates | Tools, Tips & Trends 🤖",
-    address: "Instagram: @r_565222",
-    ownerContact: "9034632582",
-    timing: "Roz 9 AM par nayi AI news",
-  },
+  // Digest mein max news items
+  NEWS_COUNT: 5,
 
-  // Products/Services aur prices (AI creator digital products)
-  products: [
-    { name: "AI Tools Course", price: "₹999" },
-    { name: "ChatGPT Prompt Pack", price: "₹499" },
-    { name: "AI Content Templates", price: "₹299" },
-    { name: "1-on-1 AI Consultation", price: "₹1499" },
-    { name: "Automation Setup Service", price: "₹2999" },
-    { name: "Monthly AI Updates Subscription", price: "₹199" },
+  // Live sessions — sirf Mon/Wed/Fri 9 PM (practical, honest topics)
+  LIVE_DAYS: ["Mon", "Wed", "Fri"],
+  LIVE_TIME: "9 PM IST",
+
+  // Official RSS feeds (tested Dec 2026)
+  FEEDS: [
+    { name: "OpenAI", url: "https://openai.com/news/rss.xml" },
+    { name: "Google AI", url: "https://blog.google/technology/ai/rss/" },
+    { name: "The Verge", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" },
+    { name: "MIT Tech Review", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed" },
+    { name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml" },
+    { name: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml" },
+    { name: "Ars Technica", url: "https://arstechnica.com/ai/feed/" },
+    { name: "Wired", url: "https://www.wired.com/feed/tag/ai/latest/rss" },
   ],
 
-  // Gemini model ka naam (baad mein badal sakte ho)
-  MODEL_NAME: "gemini-1.5-flash",
+  // Groq model (llama-3.3-70b shut down Aug 2026 — use gpt-oss)
+  GROQ_MODEL: "openai/gpt-oss-120b",
 
-  // Rate limit: 1 minute mein max messages per customer
-  RATE_LIMIT_MAX: 8,
-  RATE_LIMIT_WINDOW_MS: 60000,
+  // Bot name for messages
+  BOT_NAME: "AI Daily Updates",
 
-  // Typing delay range (seconds) - human jaisa feel ke liye
-  TYPING_DELAY_MIN: 2,
-  TYPING_DELAY_MAX: 4,
-  // Payment details
-  PAYMENT: {
-    upi: "9034632582@fam",
-    qrUrl: "https://via.placeholder.com/300?text=AI+Creator+QR",
-    cod: "Digital products - instant delivery",
-    note: "Roz nayi AI updates ke liye follow karo! 🤖",
-  },
-
-  // Order tracking (sample orders)
-  ORDERS: {
-    // Format: { "WA_NUMBER": { orderId, status, items, date } }
-  },
-
-  // Human handoff trigger words
-  HUMAN_HANDOFF_WORDS: ["owner", "creator", "baat karo", "human", "agent", "support", "collab"],
-
-  // Time-based greeting
-  GREETINGS: {
-    morning: "Suprabhat",
-    afternoon: "Namaskar",
-    evening: "Namaste",
-    night: "Shubh raat",
-  },
-
-  // Analytics tracking
-  ANALYTICS: {
-    enabled: true,
-    productViews: {}, // { productName: count }
-    customerTimings: {}, // { hour: count }
-  },
+  // Repo for drafts/ (publish workflow reads from here)
+  DRAFTS_DIR: "drafts",
 };

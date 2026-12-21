@@ -1,54 +1,49 @@
-# Instagram Automation — AI Creator Dashboard
+# Telegram AI News Automation
 
-`r_565222` (AI Creator) ke liye Instagram automation project. **DM auto-reply, comments auto-reply, daily AI+Tech news auto-post** — sab official Meta API se. Ek web dashboard saari chats, comments aur orders dikhata hai.
+Telegram channel `@AI_Daily_Updates` ke liye **daily AI news automation** — official RSS feeds se news, Groq AI se EN+HI summary, tumhare DM mein approval buttons, phir channel mein auto-post. **PC off rahe tab bhi chalta hai** (GitHub Actions + Cloudflare Worker).
 
-## Features (Roadmap)
+## Flow
 
-| Phase | Feature | Status |
-|-------|---------|--------|
-| 1 | Admin Dashboard — DMs, Comments, Orders, AI News panel | ✅ Done |
-| 2 | Meta App setup (official Instagram Login flow) | ⏳ Next |
-| 3 | DM auto-reply (Groq AI — Hinglish + English) | ⏳ |
-| 4 | Comments auto-reply + keyword → DM | ⏳ |
-| 5 | Daily AI+Tech news → Email approval → Feed + Story auto-post | ⏳ |
-| 6 | Voice replies (ElevenLabs) + product images | ⏳ |
-
-### Phase 5 ka flow (news automation):
 ```
-GitHub Actions (8:30 AM cron)
+GitHub Actions (roz 8:30 AM IST — free)
   → 8 official RSS feeds se news (source link ke saath)
-  → Groq AI: headline + 1-2 line summary (EN+HI) + practical topic
-  → Image banao → Cloudinary (public URL)
-  → Email: news + topic + [APPROVE] [EDIT] [SKIP] + broadcast copy msg
-      ↓ (tum click karo)
-Cloudflare Worker /approve/:token
-  → Confirmation page (seedha post nahi)
-  → Confirm → Instagram Feed post + Story (Graph API)
-  → Confirmation email
+  → Groq AI: headline + 1-2 line EN + 1-2 line HI
+  → "Aaj hum ye sikhayenge" practical topic
+  → Tumhari DM mein preview:
+     [✅ APPROVE]  [❌ SKIP]
+         ↓ (tum tap — PC off OK)
+Cloudflare Worker (always-on, free)
+  → button tap verify (sirf tumhara user ID)
+  → GitHub repository_dispatch
+         ↓
+GitHub Actions (publish)
+  → Channel mein post
+  → DM edit: "✅ Published"
 ```
 
 ## Folder Structure
 
 ```
-instagram-automation/
-├── index.js              # Legacy WhatsApp bot (Phase 3 mein Instagram se replace hoga)
-├── server.js             # Express dashboard server (port 3000)
-├── config.js             # Instagram username, creator details, products, news settings
-├── .env                  # Keys yahan (git mein nahi)
-├── .env.example          # Template — keys tum khud bharogi
-├── data/
-│   └── mock.js           # Dummy DMs, comments, orders (Phase 1 preview)
-├── public/
-│   ├── index.html        # Login page
-│   ├── dashboard.html    # Admin panel (Overview, DMs, Orders, Settings)
-│   ├── app.js            # Frontend logic
-│   └── style.css         # Instagram-accent admin theme
-└── src/
-    ├── ai.js             # Groq/Gemini AI integration (legacy WhatsApp layer)
-    ├── handler.js        # Message handling (legacy)
-    ├── memory.js         # Chat history (last 10 messages)
-    ├── templates.js      # Welcome message
-    └── utils.js          # Colored logs, human delay
+telegram-automation/
+├── .env                  # Keys (git mein nahi)
+├── .env.example          # Template
+├── config.js             # Channel, feeds, schedule settings
+├── src/
+│   ├── news.js           # 8 RSS feeds fetch + dedup
+│   ├── summarize.js      # Groq AI EN+HI digest
+│   ├── telegram.js       # Bot API helpers + formatting
+│   └── digest.js         # Orchestrator (build/send/publish)
+├── test/
+│   ├── rss.js            # Feed test
+│   ├── summarize.js      # Groq test
+│   ├── telegram.js       # Bot message test
+│   └── full.js           # Full dry-run
+├── drafts/               # Daily draft JSONs (auto-saved)
+├── worker/
+│   └── index.js          # Cloudflare Worker (approval webhook)
+└── .github/workflows/
+    ├── daily-digest.yml  # Roz 8:30 AM cron → DM preview
+    └── publish.yml       # ✅ tap → channel post
 ```
 
 ## Setup
@@ -58,53 +53,75 @@ instagram-automation/
 npm install
 ```
 
-### 2. Keys
-`.env.example` copy karke `.env` banao aur apni keys bharo:
+### 2. Keys (`.env` — git mein nahi jaata)
 ```
-GROQ_API_KEY=...
-DASHBOARD_PASSWORD=...
+TELEGRAM_BOT_TOKEN=...      # @BotFather se
+TELEGRAM_CHANNEL_ID=@AI_Daily_Updates
+OWNER_CHAT_ID=...           # bot ko /start karo, reply mein aayegi
+GROQ_API_KEY=...            # console.groq.com
+GITHUB_PAT=...              # repo + Actions write
+WEBHOOK_SECRET=...          # random string (Worker ke liye)
 ```
 
-### 3. Dashboard start
+### 3. Local tests
 ```powershell
-npm start
+npm run test:rss          # feeds chal rahe?
+npm run test:summarize    # Groq summary (key chahiye)
+npm run test:telegram     # bot DM bhej sakta hai?
+node test/full.js         # full digest dry-run
 ```
-Browser: `http://localhost:3000` → login: `admin123` (ya `.env` ka `DASHBOARD_PASSWORD`)
 
-### 4. Config
-`config.js` mein:
-- `INSTAGRAM.username` — abhi `r_565222` (easily changeable)
-- `SHOP` — creator details, products, prices
-- News settings (Phase 5 mein)
+### 4. GitHub Secrets
+Repo → Settings → Secrets and variables → Actions:
+```
+TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, OWNER_CHAT_ID,
+GROQ_API_KEY
+```
+
+### 5. Cloudflare Worker (approval buttons)
+```powershell
+cd worker
+npx wrangler deploy
+# Phir secrets:
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put OWNER_CHAT_ID
+npx wrangler secret put WEBHOOK_SECRET
+npx wrangler secret put GITHUB_PAT
+npx wrangler secret put GITHUB_REPO
+```
+
+Webhook register:
+```powershell
+curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" `
+  -H "Content-Type: application/json" `
+  -d '{"url":"https://<worker>.workers.dev/","secret_token":"<SECRET>","allowed_updates":["message","callback_query"]}'
+```
+
+## Daily Use
+
+- **Roz 8:30 AM** DM mein preview aayega → ✅ ya ❌ tap karo
+- **Channel** `@AI_Daily_Updates` mein auto-post hoga
+- Manual trigger: GitHub → Actions → "Daily AI Digest" → Run workflow
+
+## News Content Rules
+
+- Sirf official RSS sources (source link hamesha)
+- Headline + 1-2 line EN + 1-2 line HI
+- Practical/honest topics — **no income claims**
+- Live sessions: Mon/Wed/Fri 9 PM
 
 ## Tech Stack
 
 | Layer | Tool |
 |-------|------|
-| Dashboard | Express + vanilla JS |
-| AI replies | Groq API (Llama) |
-| News sources | 8 official RSS feeds (tested) |
-| Scheduling | GitHub Actions (free cron) |
-| Approve endpoint | Cloudflare Worker (free) |
-| Image hosting | Cloudinary (free tier) |
-| Email | Gmail SMTP (free) |
-| Instagram | Official Graph API (Standard Access — App Review nahi chahiye) |
-| Voice (Phase 6) | ElevenLabs |
+| News | 8 official RSS feeds |
+| Summary | Groq `openai/gpt-oss-120b` |
+| Bot | Telegram Bot API (free) |
+| Schedule | GitHub Actions cron (free) |
+| Approval | Cloudflare Worker webhook (free) |
 
 ## Secrets Policy
 
-- **Code mein kabhi keys nahi** — sirf `.env` (local) ya GitHub/Cloudflare Secrets
-- `.env` git mein nahi jaata (`.gitignore`)
-- Instagram access token Cloudflare Secrets mein, monthly refresh (Phase 5)
-
-## Notes
-
-- **App Review nahi chahiye** — sirf apna account (`r_565222`) serve kar rahe ho → Standard Access enough
-- **Story link sticker** API se nahi lagta — story auto-post hogi, sticker tum manually lagoge (2 sec)
-- **Broadcast Channel** par auto-post API nahi hai — email se copy → paste (10 sec)
-- Live sessions: Mon/Wed/Fri 9 PM (config mein changeable)
-- Group topics: practical, honest — koi exaggerated income claims nahi
-
-## License
-
-Free to use.
+- Code mein kabhi keys nahi
+- `.env` git mein nahi (`.gitignore`)
+- GitHub Secrets + Cloudflare Secrets mein sirf wohi keys jo workflows/workers ko chahiye

@@ -1,18 +1,18 @@
 {
-  "name": "instagram-automation",
-  "version": "2.0.0",
-  "description": "Instagram automation for AI creator r_565222 - DM/comments auto-reply, daily AI news auto-post, admin dashboard",
-  "main": "server.js",
+  "name": "telegram-automation",
+  "version": "1.0.0",
+  "description": "Telegram AI news channel automation - daily RSS digest with Groq summarization and approve/skip buttons",
+  "main": "src/digest.js",
   "scripts": {
-    "start": "node server.js",
-    "bot": "node index.js",
-    "dev": "node server.js"
+    "digest": "node src/digest.js --dry-run",
+    "send": "node src/digest.js --send",
+    "test:rss": "node test/rss.js",
+    "test:summarize": "node test/summarize.js",
+    "test:telegram": "node test/telegram.js",
+    "test": "node test/rss.js && node test/summarize.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
-    "dotenv": "^16.4.5",
-    "express": "^5.3.0",
-    "qrcode-terminal": "^0.12.0",
-    "whatsapp-web.js": "^1.23.0"
+    "dotenv": "^16.6.1",
+    "rss-parser": "^3.13.0"
   }
 }
