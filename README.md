@@ -1,127 +1,138 @@
 # Telegram AI News Automation
 
-Telegram channel `@AI_Daily_Updates` ke liye **daily AI news automation** — official RSS feeds se news, Groq AI se EN+HI summary, tumhare DM mein approval buttons, phir channel mein auto-post. **PC off rahe tab bhi chalta hai** (GitHub Actions + Cloudflare Worker).
+Telegram channel **[@Ai_daily_updates6](https://t.me/Ai_daily_updates6)** ke liye **daily AI news automation** — official RSS feeds se news, Groq AI se Hinglish summary, roz 9 AM auto-post. **PC off rahe tab bhi chalta hai** (sab GitHub Actions cloud pe).
 
-## Flow
+**Bot:** [@Ai_daily_updates6_bot](https://t.me/Ai_daily_updates6_bot) — koi bhi message karo, AI reply.
 
+---
+
+## ✅ Working Features
+
+### 1. Daily AI News Auto-Post
+- **Roz 9:00 AM IST** automated news post (GitHub Actions cron)
+- **8 official RSS feeds** se news: OpenAI, Google AI, The Verge, MIT Tech Review, Hugging Face, Google DeepMind, Ars Technica, Wired
+- **Last 48 hours** ki news — pichhle din ki repeat nahi
+- **Sirf 1 nayi news** per day
+- **Groq AI** se Hinglish summary (4-5 lines): heading + kya hua + kyun zaroori + source link
+- **Duplicate prevention:** posted links `posted_links.json` mein save + auto-commit
+- **Naya news nahi mila?** → kuch post nahi hota
+- **Manual trigger:** GitHub → Actions → Daily AI News → Run workflow
+
+### 2. Bot AI Replies
+- **Har 1 minute** GitHub Actions naye messages check karta hai
+- Koi bhi bot ko DM kare (hello, AI sawaal) → **Groq AI Hinglish reply**
+- **PC band ho tab bhi** reply jaata hai (cloud polling)
+- **Duplicate reply nahi** — `.bot_offset` se track
+- Friendly, short (2-4 lines) replies with emoji
+- **Honest answers** — koi income/earning guarantee claim nahi
+
+---
+
+## 🔄 Flow
+
+### Daily News
 ```
-GitHub Actions (roz 8:30 AM IST — free)
-  → 8 official RSS feeds se news (source link ke saath)
-  → Groq AI: headline + 1-2 line EN + 1-2 line HI
-  → "Aaj hum ye sikhayenge" practical topic
-  → Tumhari DM mein preview:
-     [✅ APPROVE]  [❌ SKIP]
-         ↓ (tum tap — PC off OK)
-Cloudflare Worker (always-on, free)
-  → button tap verify (sirf tumhara user ID)
-  → GitHub repository_dispatch
-         ↓
-GitHub Actions (publish)
-  → Channel mein post
-  → DM edit: "✅ Published"
+GitHub Actions (roz 9:00 AM IST)
+  → 8 RSS feeds se last 48h news
+  → posted_links.json se duplicate hatao
+  → sirf 1 sabse nayi news pick
+  → Groq AI: Hinglish 4-5 lines summary
+  → Channel @Ai_daily_updates6 mein post
+  → link save + auto-commit
 ```
 
-## Folder Structure
+### Bot Reply
+```
+Koi bhi bot ko DM kare
+  → GitHub Actions (har 1 min) getUpdates se check
+  → Groq AI se Hinglish jawab
+  → Bot reply (message ke neeche)
+  → offset save (duplicate nahi hoga)
+```
+
+---
+
+## 📂 Folder Structure
 
 ```
 telegram-automation/
-├── .env                  # Keys (git mein nahi)
-├── .env.example          # Template
-├── config.js             # Channel, feeds, schedule settings
-├── src/
-│   ├── news.js           # 8 RSS feeds fetch + dedup
-│   ├── summarize.js      # Groq AI EN+HI digest
-│   ├── telegram.js       # Bot API helpers + formatting
-│   └── digest.js         # Orchestrator (build/send/publish)
-├── test/
-│   ├── rss.js            # Feed test
-│   ├── summarize.js      # Groq test
-│   ├── telegram.js       # Bot message test
-│   └── full.js           # Full dry-run
-├── drafts/               # Daily draft JSONs (auto-saved)
-├── worker/
-│   └── index.js          # Cloudflare Worker (approval webhook)
-└── .github/workflows/
-    ├── daily-digest.yml  # Roz 8:30 AM cron → DM preview
-    └── publish.yml       # ✅ tap → channel post
+├── daily_news.py              # News fetch + Groq summary + post
+├── bot_reply.py               # Message listener + AI reply
+├── posted_links.json          # Posted news history (dedup)
+├── .bot_offset                # Bot reply state (dedup)
+├── requirements.txt           # feedparser + requests
+├── .env                       # Keys (git mein nahi)
+├── .env.example               # Template
+├── .github/workflows/
+│   ├── daily-news.yml         # Roz 9 AM cron → news post
+│   └── bot-reply.yml          # Har 1 min → message reply
+├── src/                       # (legacy Node.js helpers + tests)
+├── test/                      # Local tests
+└── worker/                    # (legacy Cloudflare worker)
 ```
 
-## Setup
+---
 
-### 1. Install
+## 🔧 Tech Stack
+
+| Component | Tool |
+|-----------|------|
+| Scheduling | GitHub Actions (free cron) |
+| News source | 8 official RSS feeds |
+| AI summarization | Groq API (`openai/gpt-oss-120b`) |
+| AI replies | Groq API (`openai/gpt-oss-120b`) |
+| Messaging | Telegram Bot API |
+| Dedup state | `posted_links.json` + `.bot_offset` (auto-committed) |
+| Secrets | GitHub Secrets (keys code mein nahi) |
+
+---
+
+## ⚙️ Setup
+
+### GitHub Secrets (Settings → Secrets and variables → Actions)
+```
+TELEGRAM_BOT_TOKEN    # BotFather se
+TELEGRAM_CHANNEL      # -1006067792389 (@Ai_daily_updates6)
+GROQ_API_KEY          # console.groq.com
+```
+
+### Local testing (optional)
 ```powershell
-npm install
+pip install -r requirements.txt
+python daily_news.py --dry-run    # news + summary (no post)
+python bot_reply.py               # check messages (no reply if warm-up)
 ```
 
-### 2. Keys (`.env` — git mein nahi jaata)
-```
-TELEGRAM_BOT_TOKEN=...      # @BotFather se
-TELEGRAM_CHANNEL_ID=@AI_Daily_Updates
-OWNER_CHAT_ID=...           # bot ko /start karo, reply mein aayegi
-GROQ_API_KEY=...            # console.groq.com
-GITHUB_PAT=...              # repo + Actions write
-WEBHOOK_SECRET=...          # random string (Worker ke liye)
-```
+### Manual triggers
+- **News post:** Actions → Daily AI News → Run workflow
+- **Reply check:** Actions → Bot Reply → Run workflow
 
-### 3. Local tests
-```powershell
-npm run test:rss          # feeds chal rahe?
-npm run test:summarize    # Groq summary (key chahiye)
-npm run test:telegram     # bot DM bhej sakta hai?
-node test/full.js         # full digest dry-run
-```
+---
 
-### 4. GitHub Secrets
-Repo → Settings → Secrets and variables → Actions:
-```
-TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, OWNER_CHAT_ID,
-GROQ_API_KEY
-```
+## 📊 Live Test Results
+- ✅ Daily news: msg 10 (Dec 22), msg 11 (Dec 23)
+- ✅ Test posts: msg 7, 8, 9
+- ✅ Bot Reply workflow: passed (6-16 sec)
+- ✅ Dedup: repeat news skipped
+- ✅ 31 items/48h fetched successfully
 
-### 5. Cloudflare Worker (approval buttons)
-```powershell
-cd worker
-npx wrangler deploy
-# Phir secrets:
-npx wrangler secret put TELEGRAM_BOT_TOKEN
-npx wrangler secret put OWNER_CHAT_ID
-npx wrangler secret put WEBHOOK_SECRET
-npx wrangler secret put GITHUB_PAT
-npx wrangler secret put GITHUB_REPO
-```
+---
 
-Webhook register:
-```powershell
-curl -X POST "https://api.telegram.org/bot<TOKEN>/setWebhook" `
-  -H "Content-Type: application/json" `
-  -d '{"url":"https://<worker>.workers.dev/","secret_token":"<SECRET>","allowed_updates":["message","callback_query"]}'
-```
+## 📌 News Content Rules
+- Sirf official RSS sources — **source link hamesha**
+- Hinglish summary (4-5 lines)
+- **Koi income claim nahi** — honest, practical
+- Agar naya news nahi → kuch post nahi
 
-## Daily Use
+---
 
-- **Roz 8:30 AM** DM mein preview aayega → ✅ ya ❌ tap karo
-- **Channel** `@AI_Daily_Updates` mein auto-post hoga
-- Manual trigger: GitHub → Actions → "Daily AI Digest" → Run workflow
-
-## News Content Rules
-
-- Sirf official RSS sources (source link hamesha)
-- Headline + 1-2 line EN + 1-2 line HI
-- Practical/honest topics — **no income claims**
-- Live sessions: Mon/Wed/Fri 9 PM
-
-## Tech Stack
-
-| Layer | Tool |
-|-------|------|
-| News | 8 official RSS feeds |
-| Summary | Groq `openai/gpt-oss-120b` |
-| Bot | Telegram Bot API (free) |
-| Schedule | GitHub Actions cron (free) |
-| Approval | Cloudflare Worker webhook (free) |
-
-## Secrets Policy
-
+## 🔐 Secrets Policy
 - Code mein kabhi keys nahi
 - `.env` git mein nahi (`.gitignore`)
-- GitHub Secrets + Cloudflare Secrets mein sirf wohi keys jo workflows/workers ko chahiye
+- GitHub Secrets mein sirf wohi keys jo workflows ko chahiye
+- Keys kabhi print/log mein nahi
+
+---
+
+## License
+Free to use.
